@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PingOne Verify -> Keyless Enrollment</title>
+    <style>
+      :root {
+        --ink: #131722;
+        --muted: #70798b;
+        --surface: #ffffff;
+        --line: #e6e9f0;
+        --primary: #2f66e5;
+        --primary-dark: #285ad0;
+        --ok: #1d8348;
+        --warn: #b26f00;
+        --err: #bf1e2e;
+        --bg-a: #f2f4f8;
+        --bg-b: #eceff5;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        color: var(--ink);
+        font-family: 'SF Pro Text', 'SF Pro Display', 'Avenir Next', 'Segoe UI', sans-serif;
+        background:
+          radial-gradient(70rem 28rem at 8% -10%, #e5ebf7 12%, transparent 62%),
+          radial-gradient(56rem 24rem at 100% 0%, #dfe7f9 10%, transparent 66%),
+          linear-gradient(180deg, var(--bg-a), var(--bg-b));
+      }
+
+      .shell {
+        max-width: 1180px;
+        margin: 1.4rem auto;
+        padding: 0 1rem;
+        display: grid;
+        grid-template-columns: 390px 1fr;
+        gap: 1.1rem;
+      }
+
+      .panel {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 20px;
+        box-shadow: 0 14px 34px rgba(19, 24, 37, 0.08);
+        min-width: 0;
+      }
+
+      .login {
+        padding: 1.15rem 1.2rem 1.25rem;
+      }
+
+      .brand-wrap {
+        margin: 1.8rem 0 1.1rem;
+        text-align: center;
+      }
+
+      .ping-logo {
+        display: block;
+        width: min(236px, 100%);
+        height: auto;
+        margin-bottom: 0.9rem;
+        margin-left: auto;
+        margin-right: auto;
+      }
+
+      h1 {
+        margin: 0 0 0.22rem;
+        font-size: 1.82rem;
+        letter-spacing: -0.02em;
+      }
+
+      p {
+        margin: 0;
+      }
+
+      .sub {
+        color: var(--muted);
+        margin-bottom: 1.25rem;
+      }
+
+      label {
+        display: block;
+        font-size: 0.9rem;
+        font-weight: 600;
+        margin-bottom: 0.42rem;
+      }
+
+      input {
+        width: 100%;
+        border: 1px solid #eff2f7;
+        border-radius: 12px;
+        font-size: 1rem;
+        padding: 0.9rem 0.9rem;
+        margin-bottom: 0.85rem;
+        background: #f5f6f9;
+      }
+
+      input:focus {
+        outline: none;
+        border-color: #b8caf6;
+        box-shadow: 0 0 0 4px rgba(47, 102, 229, 0.14);
+        background: #fff;
+      }
+
+      button {
+        width: 100%;
+        border: 0;
+        border-radius: 12px;
+        padding: 0.86rem 1rem;
+        font-weight: 700;
+        color: #fff;
+        background: linear-gradient(180deg, var(--primary), var(--primary-dark));
+        cursor: pointer;
+      }
+
+      .btn-secondary {
+        margin-top: 0.58rem;
+        color: #57627a;
+        background: linear-gradient(180deg, #f4f6fb, #e8edf6);
+        border: 1px solid #d7deea;
+      }
+
+      button[disabled] {
+        opacity: 0.6;
+        cursor: wait;
+      }
+
+      .meta {
+        margin-top: 1.15rem;
+        border-top: 1px solid var(--line);
+        padding-top: 0.82rem;
+      }
+
+      .meta-row {
+        display: flex;
+        justify-content: space-between;
+        gap: 0.7rem;
+        padding: 0.35rem 0;
+        border-bottom: 1px dashed var(--line);
+      }
+
+      .meta-row span:first-child {
+        color: var(--muted);
+      }
+
+      .meta-row span:last-child {
+        text-align: right;
+        word-break: break-word;
+      }
+
+      .workflow {
+        padding: 1.1rem 1.15rem;
+        min-width: 0;
+      }
+
+      .workflow-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 1rem;
+        margin-bottom: 0.8rem;
+      }
+
+      .status-chip {
+        font-size: 0.8rem;
+        font-weight: 700;
+        color: #274da9;
+        background: #e8f0ff;
+        border: 1px solid #c8d9ff;
+        border-radius: 999px;
+        padding: 0.25rem 0.65rem;
+      }
+
+      .verify-box {
+        display: none;
+        border: 1px solid #d8e2f2;
+        background: #f7faff;
+        border-radius: 10px;
+        padding: 0.75rem;
+        margin-bottom: 0.8rem;
+      }
+
+      .verify-box a {
+        color: #0b6672;
+        word-break: break-all;
+      }
+
+      .message {
+        border-left: 3px solid #bdc8df;
+        padding: 0.5rem 0.7rem;
+        margin-bottom: 0.8rem;
+        background: #f8f9fd;
+        color: #445068;
+        border-radius: 0 8px 8px 0;
+      }
+
+      .err {
+        color: var(--err);
+      }
+
+      .warn {
+        color: var(--warn);
+      }
+
+      .phases {
+        display: grid;
+        gap: 0.25rem;
+        margin-bottom: 1rem;
+      }
+
+      .phase {
+        border: 1px dashed #d9dfec;
+        border-radius: 8px;
+        padding: 0.45rem 0.6rem;
+        font-size: 0.93rem;
+        color: #4d5971;
+      }
+
+      .phase.ok {
+        color: var(--ok);
+        border-color: #b9e2c8;
+        background: #f0fbf3;
+      }
+
+      .phase.err {
+        color: var(--err);
+        border-color: #efbac0;
+        background: #fff4f5;
+      }
+
+      h3 {
+        margin: 0.7rem 0 0.45rem;
+        font-size: 1rem;
+      }
+
+      pre {
+        margin: 0;
+        border: 1px solid var(--line);
+        background: #f9fbff;
+        border-radius: 10px;
+        padding: 0.75rem;
+        min-height: 110px;
+        overflow: auto;
+        max-width: 100%;
+        white-space: pre-wrap;
+        word-break: break-word;
+        overflow-wrap: anywhere;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
+        font-size: 0.82rem;
+        line-height: 1.42;
+      }
+
+      #app-console {
+        margin-top: 0.5rem;
+        min-height: 180px;
+        max-height: 320px;
+        background: #0f1722;
+        color: #c8d6ea;
+        border-color: #1e334b;
+        font-size: 0.8rem;
+        line-height: 1.4;
+        white-space: pre;
+        word-break: normal;
+        overflow-wrap: normal;
+        overflow-x: auto;
+        overflow-y: auto;
+      }
+
+      #result {
+        max-height: 320px;
+      }
+
+      #error-details {
+        display: none;
+        margin-top: 0.5rem;
+        border: 1px solid #efc8cc;
+        background: #fff5f6;
+        max-height: 220px;
+      }
+
+      .keyless-auth {
+        margin: 0.9rem 0 1rem;
+        border: 1px solid #d9e1ef;
+        border-radius: 10px;
+        background: #f8faff;
+        padding: 0.75rem;
+      }
+
+      .keyless-auth p {
+        margin-top: 0.3rem;
+        color: #596881;
+      }
+
+      .keyless-auth .actions {
+        margin-top: 0.7rem;
+        display: flex;
+        gap: 0.55rem;
+        flex-wrap: wrap;
+      }
+
+      #keyless-auth-status {
+        margin-top: 0.55rem;
+      }
+
+      #keyless-auth-host {
+        margin-top: 0.8rem;
+      }
+
+      @media (max-width: 920px) {
+        .shell {
+          grid-template-columns: 1fr;
+        }
+
+        .brand-wrap {
+          margin-top: 1.65rem;
+        }
+      }
+
+      @media (max-width: 520px) {
+        .shell {
+          margin-top: 0.8rem;
+          padding: 0 0.7rem;
+          gap: 0.8rem;
+        }
+
+        .login,
+        .workflow {
+          padding: 0.95rem;
+        }
+
+        h1 {
+          font-size: 1.65rem;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <section class="panel login">
+        <div class="brand-wrap">
+          <img class="ping-logo" src="/PingIdentityLogo.png" alt="PingIdentity logo" />
+          <h1>Welcome</h1>
+          <p class="sub">Use your email to continue into Verify and Keyless authentication.</p>
+        </div>
+
+        <form id="start-form">
+          <label for="username">Email</label>
+          <input id="username" type="email" placeholder="user@example.com" required />
+          <button id="start-btn" type="submit">Sign In</button>
+          <button id="reset-btn" class="btn-secondary" type="button">Reset / Logout</button>
+        </form>
+
+        <div class="meta">
+          <div class="meta-row"><span>Run ID</span><span id="run-id">-</span></div>
+          <div class="meta-row"><span>Status</span><span id="current-status">-</span></div>
+          <div class="meta-row"><span>Message</span><span id="current-message">-</span></div>
+          <div id="error-line" class="err" style="display:none; margin-top:0.6rem;"></div>
+        </div>
+      </section>
+
+      <section class="panel workflow">
+        <div class="workflow-head">
+          <h2 style="margin:0; font-size:1.15rem;">Enrollment Workflow</h2>
+          <span class="status-chip" id="status-chip">Idle</span>
+        </div>
+
+        <h3>Keyless Login (Web SDK)</h3>
+        <div class="keyless-auth">
+          <strong>Camera Authentication</strong>
+          <p>For existing PingOne users, this starts automatically after Sign In (no Verify rescan).</p>
+          <div id="keyless-auth-status" class="message">Keyless Web SDK idle.</div>
+          <div id="keyless-auth-host"></div>
+        </div>
+
+        <div id="verify-container" class="verify-box">
+          <strong>PingOne Verify URL</strong>
+          <div><a id="verify-link" target="_blank" rel="noopener noreferrer"></a></div>
+          <p id="verify-code-wrap" style="display:none; margin-top:0.45rem;">
+            <strong>Verification Code:</strong> <span id="verify-code"></span>
+          </p>
+          <p style="margin-top:0.35rem; color:var(--muted);">Complete Verify in the opened tab, then this page will keep polling automatically.</p>
+          <p style="margin-top:0.35rem; color:#41576e;">Before continuing, confirm this code matches what PingOne Verify shows.</p>
+        </div>
+
+        <div class="message" id="message-line">Waiting to start.</div>
+
+        <h3>Phase Progress</h3>
+        <div id="phase-list" class="phases"></div>
+
+        <h3>Final Result</h3>
+        <pre id="result">No run yet.</pre>
+        <pre id="error-details"></pre>
+
+        <h3>App Console</h3>
+        <pre id="app-console">Console ready.</pre>
+      </section>
+    </div>
+
+    <script src="/app.js"></script>
+  </body>
+</html>
